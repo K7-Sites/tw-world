@@ -4,7 +4,7 @@
 **Data:** 2026-11-14  
 **Projeto:** Novo site TW Idiomas / Transworld Idiomas  
 **Responsável pela implementação:** K7 Sites  
-**Status:** arquitetura proposta; implementação ainda não iniciada
+**Status:** site em produção na Hostinger. Escopos e decisões pendentes estão indicados nas seções correspondentes.
 
 ## 1. Objetivo e limites
 
@@ -14,7 +14,7 @@ Construir do zero um site institucional multipágina, responsivo, acessível e o
 - Home; A TW / A Escola; Inglês; Francês; Espanhol; Experiência TW; Onde Estamos; Blog; Contato.
 - Versões desktop e mobile; captação de contatos; SEO e analytics; mídia otimizada; monitoramento e documentação.
 - Blog inicialmente estático (Markdown), com possibilidade de CMS posteriormente, **dependendo de decisão da TW**.
-- Formulários com endpoint serverless seguro, mecanismo de registro/notificação a escolher antes da implementação.
+- Formulários com endpoint PHP na Hostinger e envio autenticado para a caixa comercial pelo SMTP da K2Host.
 
 ### Fora do escopo
 - CRM, painel acadêmico, gestão de alunos, automações comerciais complexas, pagamentos, matrícula digital transacional ou integração com ferramentas sem autorização.
@@ -58,11 +58,11 @@ Em caso de divergência, registrar a decisão e solicitar aprovação; **não co
 | Ícones | Lucide, importação seletiva ou SVG local | Evitar payload global desnecessário |
 | Testes | Vitest (lógica) + Playwright (E2E) + axe | Qualidade funcional e acessibilidade |
 | Padronização | ESLint + Prettier | Convenções reproduzíveis |
-| Hospedagem | Vercel | Previews, homologação e produção |
-| API de leads | Função serverless com validação de servidor | Evitar segredos no front-end |
+| Hospedagem de produção | Hostinger, com publicação manual pelo GitHub Actions | Build validado na `main` e envio dos arquivos estáticos via SSH |
+| API de leads | PHP na Hostinger e SMTP autenticado da K2Host | Validação no servidor e credenciais fora da raiz pública |
 | Integração CRM | Adapter/contrato desacoplado (fase 2) | Evoluir sem reescrever UI |
 
-**Nota de implementação:** Eleventy gera HTML; Tailwind CLI gera CSS. Definir scripts reais de build e deploy após inicializar o repositório. Não incluir Vite automaticamente se não houver necessidade justificada.
+Eleventy gera o HTML e Tailwind CLI compila o CSS. O workflow de produção usa os scripts do `package.json` para validar e gerar `_site/`.
 
 ## 5. Estrutura de pastas alvo
 ```text
@@ -145,15 +145,14 @@ Campos **propostos**, sujeitos à aprovação: nome, WhatsApp, email opcional, i
 - Anti-bot e rate limits; proteger segredos com variáveis de ambiente.
 - Desabilitar envio durante requisição e implementar chave idempotente no servidor para evitar duplicidade real.
 - Não afirmar que a submissão deu certo antes de obter confirmação.
-- Destino de leads, armazenamento, retenção, política de privacidade e notificação **pendentes de definição**.
+- Em produção, a API já instalada envia as solicitações para a caixa comercial. O fluxo de armazenamento, a retenção e a publicação do aviso de privacidade continuam pendentes.
 - Planejar `LeadRepository`/`LeadNotifier`/`CrmAdapter` como interfaces conceituais; não construir integração CRM na fase 1.
 
 ## 11. Publicação, controle de versão e rollback
-- `feature/*` → PR → `develop` (homologação) → PR aprovado → `main` (produção).
-- Proteger `main`, exigir verificações automatizadas e revisão; sem push direto e sem deploy não autorizado.
-- Homologação: URL de preview, `noindex` e/ou controle de acesso; garantir que ela não entre no sitemap público.
-- Antes do cutover: inventariar URLs atuais, registrar redirects, validar DNS, backup, SSL e plano de rollback.
-- Depois do cutover: conferir 301/404, sitemap/GSC, eventos, formulários, métricas e erros.
+- Enviar mudanças por PR e obter autorização para integrar à `main`. A `main` fornece o código para o build de produção.
+- Executar o GitHub Actions na `main` com `publish` desmarcado para validar o build. Com a autorização de produção, executar novamente com `publish` marcado para transferir `_site/` à Hostinger via SSH.
+- Manter previews com `noindex` e/ou controle de acesso, fora do sitemap público. Em produção, verificar HTTPS, as páginas alteradas, a indexação e o formulário após cada publicação.
+- Consultar o [roteiro de deploy na Hostinger](DEPLOY-HOSTINGER.md) para configuração, diagnóstico e retorno. A migração de DNS, e-mail e domínio segue o [roteiro próprio](MIGRACAO-K2HOST-HOSTINGER.md).
 
 ## 12. Fases e critérios de aceite
 1. **Discovery**: inventário de URLs, dados confirmados x legados, recebimento de manual/assets.
